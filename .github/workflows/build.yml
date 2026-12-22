@@ -1,40 +1,162 @@
-name: Build QMK firmware
-on: [push, workflow_dispatch]
+name: Build & Check QMK Firmware
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      qmk_ref:
+        description: "qmk_firmware branch, tag, or commit to build against"
+        required: false
+        default: "master"
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Validate, Lint & Build Firmware
     runs-on: ubuntu-latest
-    container: qmkfm/qmk_cli
-    strategy:
-      fail-fast: false
-      matrix:
-# List of keymap json files to build
-        file:
-        - iris_rev7.json
-# End of json file list
+    container: ghcr.io/qmk/qmk_cli:latest
 
     steps:
+      - name: Checkout userspace
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
 
-    - name: Checkout QMK
-      uses: actions/checkout@v3
-      with:
-        repository: qmk/qmk_firmware
-        submodules: recursive
+      - name: Checkout QMK firmware
+        uses: actions/checkout@v6
+        with:
+          repository: qmk/qmk_firmware
+          ref: ${{ inputs.qmk_ref || 'master' }}
+          path: qmk_firmware
+          submodules: recursive
+          fetch-depth: 1
 
-    - name: Checkout userspace
-      uses: actions/checkout@v3
-      with:
-        path: users/${{ github.actor }}
+      - name: Install QMK CLI dependencies
+        run: pip install -q -r qmk_firmware/requirements.txt
 
-    - name: Build firmware
-      run: qmk compile "users/${{ github.actor }}/${{ matrix.file }}"
+      - name: Configure QMK CLI
+        run: |
+          qmk config userspace_compile.parallel=$(nproc)
+          qmk config user.qmk_home="$GITHUB_WORKSPACE/qmk_firmware"
+          qmk config user.overlay_dir="$GITHUB_WORKSPACE"
 
-    - name: Archive firmware
-      uses: actions/upload-artifact@v3
-      continue-on-error: true
-      with:
-        name: ${{ matrix.file }}_${{ github.actor }}
-        path: |
-          *.hex
-          *.bin
-          *.uf2
+      - name: Validate userspace
+        run: qmk userspace-doctor
+
+      - name: Lint keymaps
+        run: |
+          python3 - <<'EOF'
+          import json, subprocess, sys
+
+          with open("qmk.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          for target in data.get("build_targets", []):
+              kb, km = target[0], target[1]
+              print(f"::group::Lint {kb}:{km}")
+              res = subprocess.run(["qmk", "lint", "--strict", "-kb", kb, "-km", km])
+              print("::endgroup::")
+              if res.returncode != 0:
+                  sys.exit(res.returncode)
+          EOF
+
+      - name: Compile firmware & check flash limit
+        id: compile
+        run: |
+          set -o pipefail
+          qmk userspace-compile -p 2>&1 | tee build.log
+
+      - name: Firmware size & flash budget report
+        if: always() && !cancelled()
+        run: |
+          python3 - <<'EOF'
+          import json, os, re, subprocess
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          with open("qmk.json", "r", encoding="utf-8") as f:
+              targets = json.load(f).get("build_targets", [])
+
+          # ATmega32U4 limits (atmel-dfu bootloader reserves 4096 B of 32768 B flash)
+          DEFAULT_MAX_FLASH = 28672
+          DEFAULT_MAX_RAM = 2560
+
+          lines = [
+              "## Firmware Size & Flash Budget",
+              "",
+              "| Target | Flash Used | Flash Limit | Free / Over | Flash % | RAM Used | Status |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
+          ]
+          details = []
+
+          for target in targets:
+              kb, km = target[0], target[1]
+              slug = f"{kb.replace('/', '_')}_{km}"
+              elf_path = os.path.join("qmk_firmware", ".build", f"{slug}.elf")
+              hex_path = f"{slug}.hex"
+
+              if not os.path.exists(elf_path):
+                  lines.append(f"| `{kb}:{km}` | — | {DEFAULT_MAX_FLASH:,} B | — | — | — | Build failed before link |")
+                  continue
+
+              out = subprocess.check_output(["avr-size", elf_path], text=True)
+              cols = out.strip().splitlines()[1].split()
+              text, data, bss = int(cols[0]), int(cols[1]), int(cols[2])
+              flash_used = text + data
+              ram_used = data + bss
+
+              max_flash = DEFAULT_MAX_FLASH
+              if os.path.exists("build.log"):
+                  m = re.search(r"The firmware size is (?:fine|too large) - \d+/(\d+)", open("build.log").read())
+                  if m:
+                      max_flash = int(m.group(1))
+
+              diff = max_flash - flash_used
+              pct = flash_used / max_flash * 100
+              ram_pct = ram_used / DEFAULT_MAX_RAM * 100
+
+              if diff >= 0 and os.path.exists(hex_path):
+                  status = "PASS (fits)"
+                  diff_str = f"+{diff:,} B free"
+              elif diff >= 0:
+                  status = "FAIL (missing .hex)"
+                  diff_str = f"+{diff:,} B free"
+              else:
+                  status = "FAIL (overflow)"
+                  diff_str = f"-{abs(diff):,} B OVER"
+
+              lines.append(
+                  f"| `{kb}:{km}` | {flash_used:,} B | {max_flash:,} B | {diff_str} | {pct:.1f}% | {ram_used:,} B ({ram_pct:.1f}%) | {status} |"
+              )
+
+              nm_out = subprocess.check_output(["avr-nm", "-Crtd", "--size-sort", elf_path], text=True)
+              top_flash = [l for l in nm_out.splitlines() if re.search(r" [RrTt] ", l)][:10]
+              top_ram = [l for l in nm_out.splitlines() if re.search(r" [BbCDdGgSs] ", l)][:10]
+              details.append(f"\n<details>\n<summary>Top 10 Flash & RAM symbols for <code>{kb}:{km}</code></summary>\n")
+              details.append("```text\n# Top Flash symbols (bytes)\n" + "\n".join(top_flash))
+              details.append("\n# Top RAM symbols (bytes)\n" + "\n".join(top_ram) + "\n```\n</details>")
+
+          report = "\n".join(lines) + "\n" + "\n".join(details) + "\n"
+          print(report)
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write(report)
+          EOF
+
+      - name: Upload firmware artifact
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: keebio_iris_rev7_ganatoly
+          if-no-files-found: error
+          path: |
+            *.hex
+            *.bin
+            *.uf2

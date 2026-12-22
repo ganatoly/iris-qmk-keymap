@@ -1,0 +1,21 @@
+# Junk files
+*.bak
+*.swp
+*~
+.DS_Store
+._*
+
+# Build outputs
+*.hex
+*.bin
+*.uf2
+*.elf
+.build/
+
+# Local QMK checkout
+qmk_firmware/
+
+# clangd
+compile_commands.json
+.clangd/
+.cache/
