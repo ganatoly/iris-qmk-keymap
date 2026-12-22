@@ -157,7 +157,71 @@ uint16_t get_quick_tap_term(uint16_t keycode, keyrecord_t *record) {
     }
 }
 
+// SOCD (Last Input Priority / Snap Tap) for _GAME_HS left/right strafing (O / Q)
+static bool    hs_left_held  = false;
+static bool    hs_right_held = false;
+static uint8_t hs_active_key = KC_NO;
+
+layer_state_t layer_state_set_user(layer_state_t state) {
+    if (!IS_LAYER_ON_STATE(state, _GAME_HS)) {
+        if (hs_active_key != KC_NO) {
+            unregister_code(hs_active_key);
+            hs_active_key = KC_NO;
+        }
+        hs_left_held  = false;
+        hs_right_held = false;
+    }
+    return state;
+}
+
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    if (IS_LAYER_ON(_GAME_HS)) {
+        switch (keycode) {
+            case KC_O:
+                if (record->event.pressed) {
+                    hs_left_held = true;
+                    if (hs_active_key == KC_Q) {
+                        unregister_code(KC_Q);
+                    }
+                    register_code(KC_O);
+                    hs_active_key = KC_O;
+                } else {
+                    hs_left_held = false;
+                    if (hs_active_key == KC_O) {
+                        unregister_code(KC_O);
+                        if (hs_right_held) {
+                            register_code(KC_Q);
+                            hs_active_key = KC_Q;
+                        } else {
+                            hs_active_key = KC_NO;
+                        }
+                    }
+                }
+                return false;
+            case KC_Q:
+                if (record->event.pressed) {
+                    hs_right_held = true;
+                    if (hs_active_key == KC_O) {
+                        unregister_code(KC_O);
+                    }
+                    register_code(KC_Q);
+                    hs_active_key = KC_Q;
+                } else {
+                    hs_right_held = false;
+                    if (hs_active_key == KC_Q) {
+                        unregister_code(KC_Q);
+                        if (hs_left_held) {
+                            register_code(KC_O);
+                            hs_active_key = KC_O;
+                        } else {
+                            hs_active_key = KC_NO;
+                        }
+                    }
+                }
+                return false;
+        }
+    }
+
     switch (keycode) {
         case HRM2_RG:
             if (record->tap.count) {

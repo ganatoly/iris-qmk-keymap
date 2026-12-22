@@ -99,6 +99,8 @@ Activated by holding `LOWER` + `RAISE`.
 
 ### Layer 5: `_GAME_HS` (Hunt: Showdown)
 
+SOCD (Last Input Priority / Snap Tap) is enabled for `O` (left) and `Q` (right) while this layer is active.
+
 ```text
 ┌───────┬───────┬───────┬───────┬───────┬───────┐                       ┌───────┬───────┬───────┬───────┬───────┬───────┐
 │   A   │   B   │   C   │   D   │   E   │   F   │                       │  F8   │  F10  │  F12  │   ×   │   `   │ Bksp  │
