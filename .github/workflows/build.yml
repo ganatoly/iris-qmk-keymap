@@ -87,6 +87,7 @@ jobs:
           # ATmega32U4 limits (atmel-dfu bootloader reserves 4096 B of 32768 B flash)
           DEFAULT_MAX_FLASH = 28672
           DEFAULT_MAX_RAM = 2560
+          FLASH_WARN_PCT = 90.0
 
           lines = [
               "## Firmware Size & Flash Budget",
@@ -123,14 +124,25 @@ jobs:
               ram_pct = ram_used / DEFAULT_MAX_RAM * 100
 
               if diff >= 0 and os.path.exists(hex_path):
-                  status = "PASS (fits)"
                   diff_str = f"+{diff:,} B free"
+                  if pct >= FLASH_WARN_PCT:
+                      status = f"WARN (>={FLASH_WARN_PCT:.0f}% flash)"
+                      print(
+                          f"::warning title=High Flash Usage ({pct:.1f}%)::"
+                          f"{kb}:{km} uses {flash_used:,}/{max_flash:,} B ({pct:.1f}%), only {diff:,} B free."
+                      )
+                  else:
+                      status = "PASS (fits)"
               elif diff >= 0:
                   status = "FAIL (missing .hex)"
                   diff_str = f"+{diff:,} B free"
               else:
                   status = "FAIL (overflow)"
                   diff_str = f"-{abs(diff):,} B OVER"
+                  print(
+                      f"::error title=Flash Overflow ({pct:.1f}%)::"
+                      f"{kb}:{km} exceeds flash limit by {abs(diff):,} B ({flash_used:,}/{max_flash:,} B)."
+                  )
 
               lines.append(
                   f"| `{kb}:{km}` | {flash_used:,} B | {max_flash:,} B | {diff_str} | {pct:.1f}% | {ram_used:,} B ({ram_pct:.1f}%) | {status} |"

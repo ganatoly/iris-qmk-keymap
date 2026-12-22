@@ -14,11 +14,6 @@ enum layers {
     _GAME_MD,
 };
 
-// Custom keycodes
-enum custom_keycodes {
-    SUPER = SAFE_RANGE,
-};
-
 // Home row mod keys: GACS (Linux) / CAGS (macOS via CG_SWAP)
 // QWERTY layer
 #define HRM_LG LGUI_T(KC_A)
@@ -53,7 +48,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   //├────────┼────────┼────────┼────────┼────────┼────────┼────────┐        ┌────────┼────────┼────────┼────────┼────────┼────────┼────────┤
      KC_LSFT, KC_Z,    KC_X,    KC_C,    KC_V,    KC_B,    KC_WBAK,          KC_WFWD, KC_N,    KC_M,    KC_COMM, KC_DOT,  KC_SLSH, KC_RSFT,
   //└────────┴────────┴────────┴───┬────┴───┬────┴───┬────┴───┬────┘        └───┬────┴───┬────┴───┬────┴───┬────┴────────┴────────┴────────┘
-                                    SUPER,   MO(_LOWER), KC_SPC,                 KC_ENT,  MO(_RAISE), KC_LALT
+                                    KC_LGUI, MO(_LOWER), KC_SPC,                 KC_ENT,  MO(_RAISE), KC_LALT
                                 // └────────┴────────┴────────┘                 └────────┴────────┴────────┘
   ),
 
@@ -174,11 +169,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
                 return false;
             }
             break;
-        case SUPER:
-            if (!record->event.pressed) {
-                tap_code16(KC_LGUI);
-            }
-            return false;
     }
     return true;
 }
