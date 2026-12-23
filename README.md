@@ -31,7 +31,25 @@ Legend:
                             └───────┴───────┴───────┘               └───────┴───────┴───────┘
 ```
 
-### Layer 1: `_LOWER` (Navigation, F1–F12, Symbols)
+### Layer 1: `_GAME` (Universal Gaming)
+
+Standard QWERTY positions (classic `WASD`, full right half for chat and game hotkeys) with no Home Row Mods, no `LGui` on the left thumb, and no SOCD. Placed below `_LOWER`/`_RAISE`/`_ADJUST` so `F1–F12`, mouse, and `_ADJUST` remain accessible mid-game.
+
+```text
+┌───────┬───────┬───────┬───────┬───────┬───────┐                       ┌───────┬───────┬───────┬───────┬───────┬───────┐
+│  Esc  │   1   │   2   │   3   │   4   │   5   │                       │   6   │   7   │   8   │   9   │   0   │ Bksp  │
+├───────┼───────┼───────┼───────┼───────┼───────┤                       ├───────┼───────┼───────┼───────┼───────┼───────┤
+│  Tab  │   Q   │   W   │   E   │   R   │   T   │                       │   Y   │   U   │   I   │   O   │   P   │  Del  │
+├───────┼───────┼───────┼───────┼───────┼───────┤                       ├───────┼───────┼───────┼───────┼───────┼───────┤
+│ LCtl  │   A   │   S   │   D   │   F   │   G   │                       │   H   │   J   │   K   │   L   │   ;   │   '   │
+├───────┼───────┼───────┼───────┼───────┼───────┼───────┐       ┌───────┼───────┼───────┼───────┼───────┼───────┼───────┤
+│ LSft  │   Z   │   X   │   C   │   V   │   B   │   `   │       │  Esc  │   N   │   M   │   ,   │   .   │   /   │ RSft  │
+└───────┴───────┴───────┴───┬───┴───┬───┴───┬───┴───┬───┘       └───┬───┴───┬───┴───┬───┴───┬───┴───────┴───────┴───────┘
+                            │ LAlt  │ LOWER │ Space │               │ Enter │ RAISE │TO QWRT│
+                            └───────┴───────┴───────┘               └───────┴───────┴───────┘
+```
+
+### Layer 2: `_LOWER` (Navigation, F1–F12, Symbols)
 
 ```text
 ┌───────┬───────┬───────┬───────┬───────┬───────┐                       ┌───────┬───────┬───────┬───────┬───────┬───────┐
@@ -47,7 +65,7 @@ Legend:
                             └───────┴───────┴───────┘               └───────┴───────┴───────┘
 ```
 
-### Layer 2: `_RAISE` (F13–F24, Mouse, Direct Mods, RGB)
+### Layer 3: `_RAISE` (F13–F24, Mouse, Direct Mods, RGB)
 
 ```text
 ┌───────┬───────┬───────┬───────┬───────┬───────┐                       ┌───────┬───────┬───────┬───────┬───────┬───────┐
@@ -63,7 +81,7 @@ Legend:
                             └───────┴───────┴───────┘               └───────┴───────┴───────┘
 ```
 
-### Layer 3: `_ADJUST` (System, RGB Matrix, Media, Game Layer Toggles)
+### Layer 4: `_ADJUST` (System, RGB Matrix, Media, Game Layer Toggles)
 
 Activated by holding `LOWER` + `RAISE`.
 
@@ -75,13 +93,13 @@ Activated by holding `LOWER` + `RAISE`.
 ├───────┼───────┼───────┼───────┼───────┼───────┤                       ├───────┼───────┼───────┼───────┼───────┼───────┤
 │RM Prv │RM Hue-│RM Sat-│RM Val-│RM Spd-│   ×   │                       │   ×   │ Btn4  │ Btn3  │ Btn5  │ Vol-  │ Bri-  │
 ├───────┼───────┼───────┼───────┼───────┼───────┼───────┐       ┌───────┼───────┼───────┼───────┼───────┼───────┼───────┤
-│RM Tog │   ×   │   ×   │   ×   │   ×   │   ×   │ LSft  │       │  ───  │TG PZ  │TG HS  │TG MD  │   ×   │ Mute  │   ×   │
+│RM Tog │   ×   │   ×   │   ×   │   ×   │   ×   │ LSft  │       │  ───  │TG PZ  │TG HS  │TG MD  │TG GAME│ Mute  │   ×   │
 └───────┴───────┴───────┴───┬───┴───┬───┴───┬───┴───┬───┘       └───┬───┴───┬───┴───┬───┴───┬───┴───────┴───────┴───────┘
                             │  ───  │  ───  │ LCtl  │               │  ───  │  ───  │  ───  │
                             └───────┴───────┴───────┘               └───────┴───────┴───────┘
 ```
 
-### Layer 4: `_GAME_PZ` (Project Zomboid)
+### Layer 5: `_GAME_PZ` (Project Zomboid)
 
 ```text
 ┌───────┬───────┬───────┬───────┬───────┬───────┐                       ┌───────┬───────┬───────┬───────┬───────┬───────┐
@@ -97,7 +115,7 @@ Activated by holding `LOWER` + `RAISE`.
                             └───────┴───────┴───────┘               └───────┴───────┴───────┘
 ```
 
-### Layer 5: `_GAME_HS` (Hunt: Showdown)
+### Layer 6: `_GAME_HS` (Hunt: Showdown)
 
 SOCD (Last Input Priority / Snap Tap) is enabled for `O` (left) and `Q` (right) while this layer is active.
 
@@ -115,7 +133,7 @@ SOCD (Last Input Priority / Snap Tap) is enabled for `O` (left) and `Q` (right) 
                             └───────┴───────┴───────┘               └───────┴───────┴───────┘
 ```
 
-### Layer 6: `_GAME_MD` (Mindustry)
+### Layer 7: `_GAME_MD` (Mindustry)
 
 ```text
 ┌───────┬───────┬───────┬───────┬───────┬───────┐                       ┌───────┬───────┬───────┬───────┬───────┬───────┐
